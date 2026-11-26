@@ -105,3 +105,42 @@ class TestOelintLineNumbers(TestBaseClass):
         expected = 4
         assert max((i.Line for i in other_recipe_items), default=0) == expected, \
                 f"Last item in the other recipe is on line {expected}"
+
+    def test_nested_include_order(self):
+        from oelint_parser.cls_stash import Stash
+        from oelint_parser.cls_item import Variable
+
+        stash = Stash(quiet=True)
+        self.create_tempfile("c.inc", '\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
+        self.create_tempfile("b.inc", 'A = "1"\nrequire c.inc\nB = "2"\n')
+        recipe_path = self.create_tempfile(
+            "myrecipe_3.1.bb",
+            '''
+            require b.inc
+            SRC_URI += "file://abc"
+            ''')
+        stash.AddFile(recipe_path)
+        stash.Finalize()
+
+        items = stash.GetItemsFor(filename=recipe_path, classifier=Variable.CLASSIFIER)
+        assert [x.VarName for x in items] == ['A', 'SRC_URI', 'B', 'SRC_URI']
+        assert [x.Origin.rsplit('/', 1)[-1] for x in items] == ['b.inc', 'c.inc', 'b.inc', 'myrecipe_3.1.bb']
+
+    def test_nested_include_order_last_statement(self):
+        from oelint_parser.cls_stash import Stash
+        from oelint_parser.cls_item import Variable
+
+        stash = Stash(quiet=True)
+        self.create_tempfile("c.inc", '\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
+        self.create_tempfile("b.inc", 'A = "1"\nrequire c.inc\n')
+        recipe_path = self.create_tempfile(
+            "myrecipe_3.1.bb",
+            '''
+            require b.inc
+            SRC_URI += "file://abc"
+            ''')
+        stash.AddFile(recipe_path)
+        stash.Finalize()
+
+        items = stash.GetItemsFor(filename=recipe_path, classifier=Variable.CLASSIFIER)
+        assert [x.Origin.rsplit('/', 1)[-1] for x in items] == ['b.inc', 'c.inc', 'myrecipe_3.1.bb']
