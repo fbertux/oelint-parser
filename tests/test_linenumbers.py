@@ -111,7 +111,7 @@ class TestOelintLineNumbers(TestBaseClass):
         from oelint_parser.cls_item import Variable
 
         stash = Stash(quiet=True)
-        self.create_tempfile("c.inc", '\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
+        self.create_tempfile("c.inc", '# pad\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
         self.create_tempfile("b.inc", 'A = "1"\nrequire c.inc\nB = "2"\n')
         recipe_path = self.create_tempfile(
             "myrecipe_3.1.bb",
@@ -131,7 +131,7 @@ class TestOelintLineNumbers(TestBaseClass):
         from oelint_parser.cls_item import Variable
 
         stash = Stash(quiet=True)
-        self.create_tempfile("c.inc", '\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
+        self.create_tempfile("c.inc", '# pad\n' * 16 + 'SRC_URI = "https://x/y.tar.gz"\n')
         self.create_tempfile("b.inc", 'A = "1"\nrequire c.inc\n')
         recipe_path = self.create_tempfile(
             "myrecipe_3.1.bb",
