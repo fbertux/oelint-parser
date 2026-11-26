@@ -23,3 +23,33 @@ class TestOelintPackagesDynamic(TestBaseClass):
         assert self.__stash.IsDynamicPackage(recipe_path, "myrecipe-libfoo")
         assert self.__stash.IsDynamicPackage(recipe_path, "foo-bar")
         assert not self.__stash.IsDynamicPackage(recipe_path, "myrecipe")
+
+    def test_packages_known(self):
+        from oelint_parser.cls_stash import Stash
+        from oelint_parser.constants import CONSTANTS
+
+        stash = Stash()
+        recipe_path = self.create_tempfile(
+            "myrecipe_3.1.bb",
+            '''
+            RDEPENDS:${PN}-systemtests += "baz"
+            ''')
+        stash.AddFile(recipe_path)
+        stash.Finalize()
+
+        assert "${PN}-systemtests" not in stash.GetValidPackageNames(recipe_path)
+
+        CONSTANTS.AddConstants({'packages': {'known': ['${PN}-systemtests', 'fixed-pkg']}})
+        try:
+            stash = Stash()
+            stash.AddFile(recipe_path)
+            stash.Finalize()
+            res = stash.GetValidPackageNames(recipe_path)
+            assert "${PN}-systemtests" in res
+            assert "myrecipe-systemtests" in res
+            assert "fixed-pkg" in res
+            res = stash.GetValidPackageNames(recipe_path, strippn=True)
+            assert "-systemtests" in res
+            assert "fixed-pkg" in res
+        finally:
+            CONSTANTS.RemoveConstants({'packages': {'known': ['${PN}-systemtests', 'fixed-pkg']}})
